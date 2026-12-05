@@ -15,6 +15,53 @@
   <link rel="stylesheet" href="highlighter.css?v=1">
   <link rel="stylesheet" href="goodnotes-ui.css?v=bar3">
   <link rel="stylesheet" href="dark.css?v=4">
+<style id="gateStyle">
+html.gate-locked body>:not(#gate){display:none!important}
+#gate{position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;background:#f4f6fb;color:#1d2433;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Thai",sans-serif}
+html.gate-locked #gate{display:grid}
+#gate form{display:grid;gap:18px;justify-items:center;padding:32px 24px;width:min(340px,calc(100vw - 32px));background:#fff;border-radius:18px;box-shadow:0 10px 40px #1d243322}
+#gate h1{margin:0;font-size:20px;font-weight:600}
+#gate p{margin:0;font-size:14px;color:#5b6478;min-height:1.4em}
+#gate p.bad{color:#c62828}
+#gate input{width:100%;box-sizing:border-box;font-size:28px;letter-spacing:.5em;text-align:center;padding:12px 0 12px .5em;border:1.5px solid #c9d0de;border-radius:12px;background:#fff;color:inherit;outline:none}
+#gate input:focus{border-color:#03458F;box-shadow:0 0 0 3px #03458F33}
+#gate form.shake{animation:gateShake .35s}
+@keyframes gateShake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+@media (prefers-color-scheme:dark){#gate{background:#14171f;color:#e7eaf0}#gate form{background:#1d212b;box-shadow:none}#gate p{color:#a3abbd}#gate input{background:#14171f;border-color:#3a4150}}
+</style>
+<script>
+(function(){
+  // Front-door passcode for a static site. Only a salted SHA-256 of the
+  // code is stored here; a device that entered it once stays unlocked.
+  var HASH='92434a79984ca8e17ca3855ca4b10ab4f84d4916a45ad96776947dd3db0db8b9',KEY='aldolase.gate.v1';
+  var ok=false;try{ok=localStorage.getItem(KEY)===HASH;}catch(e){}
+  if(ok)return;
+  document.documentElement.classList.add('gate-locked');
+  async function digest(code){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('aldolase:'+code));return Array.from(new Uint8Array(b),function(x){return x.toString(16).padStart(2,'0');}).join('');}
+  function mount(){
+    var gate=document.createElement('div');gate.id='gate';
+    gate.innerHTML='<form autocomplete="off" novalidate><h1>ใส่รหัสเพื่อเข้าใช้งาน</h1><input id="gateCode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="รหัส 6 หลัก" autofocus><p id="gateMsg">รหัส 6 หลัก</p></form>';
+    document.body.prepend(gate);
+    var form=gate.querySelector('form'),input=gate.querySelector('input'),msg=gate.querySelector('p');
+    async function check(){
+      input.value=input.value.replace(/\D/g,'').slice(0,6);
+      if(input.value.length<6)return;
+      if(await digest(input.value)===HASH){
+        try{localStorage.setItem(KEY,HASH);}catch(e){}
+        document.documentElement.classList.remove('gate-locked');gate.remove();
+        window.dispatchEvent(new Event('resize'));
+      }else{
+        msg.textContent='รหัสไม่ถูกต้อง ลองอีกครั้ง';msg.className='bad';input.value='';
+        form.classList.remove('shake');void form.offsetWidth;form.classList.add('shake');
+      }
+    }
+    input.addEventListener('input',check);
+    form.addEventListener('submit',function(e){e.preventDefault();check();});
+    input.focus();
+  }
+  if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount);
+})();
+</script>
 </head>
 <body>
   <!-- Row 1 · navigation bar -->
